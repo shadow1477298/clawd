@@ -4,7 +4,7 @@ import asyncio, re, shutil, time
 import aiohttp
 
 from paths import LINUX, VOICE_PORT
-from sound import Speaker, Trouble
+from sound import Speaker, opened, Trouble
 
 URL = f"http://127.0.0.1:{VOICE_PORT}/v1/audio/speech"
 PULSE = LINUX and bool(shutil.which("pacat"))
@@ -146,7 +146,7 @@ class Voice:
                     last, piece, ahead = piece is None, ahead + (piece or b""), b""
                     if not self.player:
                         sink = self.sink()
-                        self.player = await asyncio.to_thread(Speaker, RATE) if not PULSE else await asyncio.create_subprocess_exec(
+                        self.player = await opened(Speaker, RATE) if not PULSE else await asyncio.create_subprocess_exec(
                             "pacat", "--playback", "--raw", "--format=s16le", f"--rate={RATE}", "--channels=1", "--latency-msec=60",
                             "--client-name=Clawd", *([f"--device={sink}"] if sink else []), stdin=-1, stderr=asyncio.subprocess.DEVNULL)
                     piece = left + piece

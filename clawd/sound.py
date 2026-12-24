@@ -68,8 +68,23 @@ def open_microphone(give):
         rate = int(sd.query_devices(device("input"), "input")["default_samplerate"])
         shrink = Shrink(rate)
         stream = sd.InputStream(samplerate=rate, blocksize=rate * FRAME // RATE, callback=lambda x, n, t, s: pack(shrink(x[:, 0].copy())), **kind)
-    stream.start()
+    try:
+        stream.start()
+    except Exception:
+        stream.close()
+        raise
     return stream
+
+
+async def opened(kind, *what):
+    """A Microphone or Speaker, opened beside everything else. When nobody wants it any more before it is open, it is closed again:
+    otherwise the microphone would stay on, and macOS would call a function that is gone, which ends the program."""
+    opening = asyncio.ensure_future(asyncio.to_thread(kind, *what))
+    try:
+        return await asyncio.shield(opening)
+    except asyncio.CancelledError:
+        opening.add_done_callback(lambda o: None if o.cancelled() or o.exception() else o.result().kill())
+        raise
 
 
 class Microphone:

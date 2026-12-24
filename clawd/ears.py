@@ -90,7 +90,7 @@ class Ears:
             source, self.echo_module = await self.microphone() if PULSE else (None, None)
             self.http = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=20))
             vad = sound.Hearing()
-            mic = await asyncio.to_thread(sound.Microphone, asyncio.get_running_loop()) if not PULSE else await asyncio.create_subprocess_exec(
+            mic = await sound.opened(sound.Microphone, asyncio.get_running_loop()) if not PULSE else await asyncio.create_subprocess_exec(
                 "parec", "--raw", "--format=s16le", f"--rate={RATE}", "--channels=1", "--latency-msec=30",
                 "--client-name=Clawd", "--property=node.dont-move=true",      # never onto a headset's microphone that connects later
                 *([f"--device={source}"] if source else []), stdout=-1, stderr=quiet)
