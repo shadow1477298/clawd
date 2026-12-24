@@ -212,7 +212,7 @@ class Local:
     grid = 1000
 
     def __init__(self, tools):
-        self.tools, self.messages, self.task, self.used = tools, [], None, False
+        self.tools, self.messages, self.task, self.used, self.slow = tools, [], None, False, False
         self.spec = [{"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": t["inputSchema"]}} for t in H.TOOLS]
         self.lock, self.server, self.starting = asyncio.Lock(), None, asyncio.Lock()
 
@@ -237,7 +237,7 @@ class Local:
     async def post(self, body, on_text=None):
         await self.serve()
         text, calls = "", []
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=180)) as http:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=None, sock_read=300)) as http:
             async with http.post(f"http://{OLLAMA_HOST}/api/chat", json=body) as r:
                 if r.status != 200:
                     raise RuntimeError((await r.text())[:200])
@@ -254,15 +254,19 @@ class Local:
         return text, calls
 
     def body(self, messages):
-        return {"model": LOCAL_MODEL, "messages": messages, "tools": self.spec, "stream": True, "keep_alive": "2m",
+        return {"model": LOCAL_MODEL, "messages": messages, "tools": self.spec, "stream": True, "keep_alive": "30m" if self.slow else "2m",
                 "options": self.options()}
 
     def options(self):
         return {"num_ctx": 12288, "temperature": 0.2}
 
     async def warm(self):
+        """Loads the model and lets it read its instructions. Without a graphics card that takes a minute, so there it stays loaded longer."""
         try:
             await self.post({**self.body([{"role": "system", "content": PROMPT + LOCAL_EXTRA}, {"role": "user", "content": "Hello"}]), "options": {**self.options(), "num_predict": 1}})
+            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=5)) as http:
+                async with http.get(f"http://{OLLAMA_HOST}/api/ps") as r:
+                    self.slow = any(m.get("size_vram", 0) < m.get("size", 0) / 2 for m in (await r.json()).get("models", []))
         except (aiohttp.ClientError, asyncio.TimeoutError, RuntimeError, ValueError, OSError):
             pass
 

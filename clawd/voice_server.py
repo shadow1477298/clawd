@@ -7,8 +7,9 @@ sent while it is still being made. Whichever of these is installed speaks (setup
   Kokoro on any processor: small and quick, a little plainer.
 """
 import glob, io, json, os, sys, threading, wave
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 
+from local_server import Server
 from paths import DATA, MODELS, VOICE_PORT, end_with_parent
 
 os.environ["HF_HOME"] = os.path.join(DATA, "voice-model")
@@ -180,4 +181,4 @@ if __name__ == "__main__":
         print(f"{size / 2 / RATE:.1f} seconds of speech in {took:.1f}")
         sys.exit(0 if size > RATE and (maker is kokoro or took < size / 2 / RATE) else 1)
     end_with_parent()
-    ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1]) if len(sys.argv) > 1 else VOICE_PORT), Handler).serve_forever()
+    Server(("127.0.0.1", int(sys.argv[1]) if len(sys.argv) > 1 else VOICE_PORT), Handler).serve_forever()

@@ -3,12 +3,13 @@
 POST / with raw 16 kHz 16-bit mono sound -> {"text": what was said}.
 """
 import json, os, sys, threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 
 import numpy as np
 import sherpa_onnx
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from local_server import Server
 from paths import EARS_PORT, MODELS, end_with_parent
 
 HERE = os.path.join(MODELS, "ears", "")
@@ -51,4 +52,4 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     end_with_parent()
     hear(b"\0" * RATE)                               # the first one is slow; do it before you speak
-    ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1]) if len(sys.argv) > 1 else EARS_PORT), Handler).serve_forever()
+    Server(("127.0.0.1", int(sys.argv[1]) if len(sys.argv) > 1 else EARS_PORT), Handler).serve_forever()

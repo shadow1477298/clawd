@@ -1,11 +1,12 @@
 """Uses Clawd with real key presses and takes pictures. For test computers only: it takes over the keyboard.
     python tests/drive.py PYTHON APP FOLDER [question...]"""
-import os, subprocess, sys, time
+import os, re, subprocess, sys, time
 
 python, app, folder, *questions = sys.argv[1:]
 python = os.path.abspath(python)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "clawd"))
 import desk
+from paths import LOG
 from PIL import ImageChops
 
 if desk.MAC:                                       # the app learns this from Qt
@@ -27,6 +28,14 @@ def picture(name):
     return p
 
 
+def turns():
+    try:
+        with open(LOG, encoding="utf-8", errors="replace") as f:
+            return re.findall(r"^(?:local|fast|smart) [\d.]+s \w+", f.read(), re.M)
+    except OSError:
+        return []
+
+
 before = picture("before")
 running = subprocess.Popen([python, "-X", "faulthandler", app, "--start"])
 time.sleep(12)
@@ -41,9 +50,17 @@ for i, q in enumerate(questions or ["what time is it"]):
     typed = picture(f"typed{i}")
     if not ImageChops.difference(opened, typed).getbbox():
         bad.append("typing did not reach him")
+    asked = len(turns())
     d.act("key Return")
-    for k in range(3 if not questions else 6):
-        time.sleep(3 if not questions else 10)
+    end = time.time() + (400 if questions else 0)
+    while time.time() < end and len(turns()) == asked:     # a brain on a small processor takes its time
+        time.sleep(1)
+    if questions:
+        print(turns()[asked:] or "no answer", flush=True)
+        if not (turns()[asked:] or [""])[0].endswith("ok"):
+            bad.append("no answer")
+    for k in range(2):
+        time.sleep(3)
         picture(f"answer{i}{k}")
     d.act("key Escape")
     time.sleep(1.5)
