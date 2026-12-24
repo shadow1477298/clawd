@@ -1,10 +1,22 @@
 <p align="center"><img src="docs/icon.png" width="120" alt=""></p>
 <h1 align="center">Clawd</h1>
-<p align="center">A small pixel crab who lives on your desktop and helps you with your computer.<br>
-Talk or type to him. He runs fully on your own machine, or with your own Claude Code.</p>
+<p align="center"><b>A pixel crab who lives on your desktop, and can actually use your computer.</b><br>
+Talk to him, type to him, or throw him across the screen.<br>
+100% local with an open model, or with your own Claude Code.</p>
 <p align="center">Linux · macOS · Windows · free and open source · <b>beta</b></p>
+<p align="center"><a href="https://github.com/shadow1477298/clawd/actions/workflows/test.yml"><img src="https://github.com/shadow1477298/clawd/actions/workflows/test.yml/badge.svg" alt="tests"></a>
+<a href="https://github.com/shadow1477298/clawd/actions/workflows/install.yml"><img src="https://github.com/shadow1477298/clawd/actions/workflows/install.yml/badge.svg" alt="install"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-d97757" alt="MIT licence"></a></p>
+
+![Clawd is picked up, thrown, lands on a window and jumps to the next one](docs/pet.gif)
+
+He walks on your windows, rides along when you move one, and naps. Call him and he sees your screen, opens apps, finds files and answers:
 
 ![Clawd answers in his speech bubble](docs/talk.gif)
+
+- **Private if you want it.** Hearing, voice and brain can all run on your computer. No account, no analytics, no wake word.
+- **Asks before he changes anything.** You see exactly what he wants to do, and Escape twice stops him.
+- **One command to install.** It downloads the models, connects them and checks that he answers.
 
 ## Install
 
@@ -52,8 +64,6 @@ Then start him from your apps menu, or run `clawd`. Call him with:
 
 ### He also just lives there
 
-![Clawd on the desktop](docs/pet.gif)
-
 Turn on "On screen or away" and he stays: he walks along the bottom of the screen, climbs onto your windows, rides along when you move
 one, and naps. Rub him, carry him, throw him. Right-click for his ball, a cookie, a dance or a backflip.
 
@@ -71,8 +81,8 @@ The installer gets [Ollama](https://ollama.com) with its own installer, if you d
 ollama pull qwen3-vl:4b-instruct
 ```
 
-After the downloads nothing leaves your computer and he works without internet. Best with 8 GB or more of graphics memory, or an Apple
-silicon Mac with 16 GB; slower without. A small model makes more mistakes than Claude, above all with the mouse.
+After the downloads he works without internet. Best with 8 GB or more of graphics memory, or an Apple
+silicon Mac with 16 GB. Without a graphics card he still works, but the first answer after a start can take a minute or more. A small model makes more mistakes than Claude, above all with the mouse.
 Another Ollama model that can see and use tools: set `CLAWD_LOCAL_MODEL` to its name when you run the setup and when you start him.
 
 ### Claude: smarter
@@ -107,7 +117,8 @@ The installer tries the soft voice if your computer looks able to run it, and ke
 
 - The microphone is on only while his bubble is open. There is no wake word and nothing listens in the background.
 - Your voice is turned into text on your computer, whichever brain you use.
-- **Local:** nothing is sent anywhere.
+- **Local:** what you say and what he sees stays on your computer. Only what you ask him to do online goes out: a page he opens, or your
+  place, sent to [wttr.in](https://wttr.in) for the weather, if you entered one in his settings.
 - **Claude:** your words, the titles of open windows, what he reads for you, and the screen when he needs to look go to Anthropic through your Claude Code.
 - No accounts, no analytics.
 

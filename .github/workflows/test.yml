@@ -1,5 +1,8 @@
 name: test
-on: [push, pull_request, workflow_dispatch]
+on:
+  push: {paths-ignore: ['**.md', 'docs/**', '.github/ISSUE_TEMPLATE/**']}
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -48,7 +51,7 @@ jobs:
           export CLAWD_HOME="$RUNNER_TEMP/clawd" CLAWD_ALONE=1
           run="$PY tests/drive.py $PY clawd/app.py pictures"
           if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a -s "-screen 0 1280x800x24" bash -c "openbox & sleep 1; $run"; else $run; fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: pictures-${{ matrix.os }}

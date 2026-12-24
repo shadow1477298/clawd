@@ -39,7 +39,7 @@ jobs:
           run() { "$p" tests/drive.py "$p" "$d/app/clawd/app.py" pictures "Why do crabs walk sideways? One sentence." "And can they swim? One sentence."; }
           if [ "$RUNNER_OS" = Linux ]; then Xvfb :9 -screen 0 1280x800x24 & export DISPLAY=:9; sleep 2; openbox & sleep 1; fi
           run
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: installed-${{ matrix.os }}
