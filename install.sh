@@ -16,14 +16,14 @@ data="${CLAWD_HOME:-$data}"
 if [ "$(uname)" = Linux ]; then
   libs="$( (ldconfig -p || /sbin/ldconfig -p) 2>/dev/null || true)"
   need=""
-  for l in libportaudio.so.2 libxcb-cursor.so.0 libEGL.so.1 libxkbcommon-x11.so.0; do case "$libs" in *"$l"*) ;; *) need="$need $l";; esac; done
+  for l in libportaudio.so.2 libxcb-cursor.so.0 libEGL.so.1 libxkbcommon-x11.so.0 libxcb-shape.so.0 libxcb-icccm.so.4 libxcb-keysyms.so.1 libGL.so.1; do case "$libs" in *"$l"*) ;; *) need="$need $l";; esac; done
   if [ -n "$need" ]; then
     root=sudo; [ "$(id -u)" = 0 ] && root=""
     echo "Missing system libraries:$need"
-    if command -v apt-get >/dev/null; then get="$root apt-get install -y libportaudio2 libxcb-cursor0 libegl1 libxkbcommon-x11-0 libxcb-icccm4 libxcb-keysyms1 libxcb-xkb1"
-    elif command -v dnf >/dev/null; then get="$root dnf install -y portaudio xcb-util-cursor libglvnd-egl libxkbcommon-x11 xcb-util-wm xcb-util-keysyms"
-    elif command -v pacman >/dev/null; then get="$root pacman -S --needed portaudio xcb-util-cursor libglvnd libxkbcommon-x11 xcb-util-wm xcb-util-keysyms"
-    elif command -v zypper >/dev/null; then get="$root zypper install -y libportaudio2 libxcb-cursor0 libglvnd libxkbcommon-x11-0"
+    if command -v apt-get >/dev/null; then get="$root apt-get install -y libportaudio2 libxcb-cursor0 libegl1 libxkbcommon-x11-0 libxcb-icccm4 libxcb-keysyms1 libxcb-xkb1 libxcb-shape0 libxcb-randr0 libxcb-image0 libxcb-render-util0 libgl1 libdbus-1-3 libfontconfig1 libglib2.0-0"
+    elif command -v dnf >/dev/null; then get="$root dnf install -y portaudio xcb-util-cursor libglvnd-egl libxkbcommon-x11 xcb-util-wm xcb-util-keysyms xcb-util-image xcb-util-renderutil libglvnd-glx"
+    elif command -v pacman >/dev/null; then get="$root pacman -S --needed portaudio xcb-util-cursor libglvnd libxkbcommon-x11 xcb-util-wm xcb-util-keysyms xcb-util-image xcb-util-renderutil"
+    elif command -v zypper >/dev/null; then get="$root zypper install -y libportaudio2 libxcb-cursor0 libglvnd libxkbcommon-x11-0 libxcb-shape0 libxcb-icccm4 libxcb-keysyms1 libxcb-image0 libxcb-render-util0"
     else get=""; fi
     if [ -n "$get" ]; then
       echo "This installs them: $get"

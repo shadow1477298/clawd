@@ -13,11 +13,11 @@ jobs:
     env:
       PYTHONIOENCODING: utf-8
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
       - name: Libraries
         if: runner.os == 'Linux'
-        run: sudo apt-get update -q && sudo apt-get install -yq xvfb openbox xdotool libportaudio2 libxcb-cursor0 libegl1 libxkbcommon-x11-0 libxcb-icccm4 libxcb-keysyms1 libxcb-xkb1
+        run: sudo apt-get update -q && sudo apt-get install -yq xvfb openbox xdotool libportaudio2 libxcb-cursor0 libegl1 libxkbcommon-x11-0 libxcb-icccm4 libxcb-keysyms1 libxcb-xkb1 libxcb-shape0
       - name: Packages
         shell: bash
         run: |
@@ -42,6 +42,17 @@ jobs:
           else
             $PY clawd/app.py --selftest --ci
           fi
+      - name: Used like a person would
+        shell: bash
+        run: |
+          export CLAWD_HOME="$RUNNER_TEMP/clawd" CLAWD_ALONE=1
+          run="$PY tests/drive.py $PY clawd/app.py pictures"
+          if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a -s "-screen 0 1280x800x24" bash -c "openbox & sleep 1; $run"; else $run; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures-${{ matrix.os }}
+          path: pictures
       - name: His log
         if: failure()
         shell: bash

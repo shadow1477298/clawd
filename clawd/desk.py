@@ -463,6 +463,10 @@ class Windows(Desk):
 class Mac(Desk):
     name = "Mac"
 
+    def __init__(self):
+        super().__init__()
+        self.hands()                             # reads the keyboard layout; macOS ends a program that does so beside its main thread
+
     def windows(self):
         import Quartz as q
         rows, me = [], os.environ.get("CLAWD_APP_PID", str(os.getpid()))

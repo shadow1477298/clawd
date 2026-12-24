@@ -42,6 +42,9 @@ def run(app, host, problems):
         if d.can_see and not missing:
             tried("picture of the screen", lambda: d.grab().size)
             tried("pointer", d.cursor)
+        if "--ci" in sys.argv and d.can_touch and not missing:      # nobody is using that computer
+            tried("moves the pointer", lambda: d.act("move 300 320") and d.act("key shift") and (time.sleep(0.3), d.cursor())[1],
+                  lambda r: r and abs(r[0] - 300) < 3 and abs(r[1] - 320) < 3)
         with tempfile.TemporaryDirectory() as t:
             import subprocess
             tried("command", lambda: subprocess.run(d.shell("echo hello"), capture_output=True, text=True, timeout=40).stdout.strip(), lambda r: r == "hello")

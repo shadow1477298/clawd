@@ -1,0 +1,50 @@
+name: install
+# What a new person does, with the real downloads: the installer, the local brain, a question.
+on:
+  workflow_dispatch:
+  schedule: [{cron: "17 5 * * 1"}]
+permissions:
+  contents: read
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v5
+      - name: Linux desktop
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -yq xvfb openbox
+      - name: Install
+        if: runner.os != 'Windows'
+        run: bash install.sh --local --voice light --yes --ci
+      - name: Install (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: .\install.ps1 --local --voice light --yes --ci; exit $LASTEXITCODE
+      - name: Ask him something
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Linux) d="$HOME/.local/share/clawd-desktop"; p="$d/venv/bin/python";;
+            macOS) d="$HOME/Library/Application Support/ClawdDesktop"; p="$d/venv/bin/python";;
+            Windows) d="$(cygpath -m "$LOCALAPPDATA")/ClawdDesktop"; p="$d/venv/Scripts/python.exe";;
+          esac
+          echo "D=$d" >> "$GITHUB_ENV"
+          run() { "$p" tests/drive.py "$p" "$d/app/clawd/app.py" pictures "Why do crabs walk sideways? One sentence."; }
+          if [ "$RUNNER_OS" = Linux ]; then Xvfb :9 -screen 0 1280x800x24 & export DISPLAY=:9; sleep 2; openbox & sleep 1; fi
+          run
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: installed-${{ matrix.os }}
+          path: pictures
+      - name: His log
+        if: always()
+        shell: bash
+        run: cat "$D/clawd.log" || true
