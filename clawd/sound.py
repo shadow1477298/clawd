@@ -1,5 +1,6 @@
 """Microphone, loudspeaker and speech detection, the same on every system. Linux uses PulseAudio's own tools when they are there."""
 import asyncio, collections, os, sys, threading
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
@@ -76,37 +77,54 @@ def open_microphone(give):
     return stream
 
 
+line = ThreadPoolExecutor(1, "sound")          # PortAudio is not made for several threads: everything is opened and closed here, in turn
+running = set()                                # Python must never tidy away a stream that still runs: macOS would call a function that is gone, and he would end
+
+
 async def opened(kind, *what):
-    """A Microphone or Speaker, opened beside everything else. When nobody wants it any more before it is open, it is closed again:
-    otherwise the microphone would stay on, and macOS would call a function that is gone, which ends the program."""
-    opening = asyncio.ensure_future(asyncio.to_thread(kind, *what))
+    """A Microphone or Speaker, opened beside everything else. When nobody wants it any more before it is open, it is closed again."""
+    opening = line.submit(kind, *what)
     try:
-        return await asyncio.shield(opening)
+        return await asyncio.wrap_future(opening)
     except asyncio.CancelledError:
-        opening.add_done_callback(lambda o: None if o.cancelled() or o.exception() else o.result().kill())
+        line.submit(lambda: opening.cancelled() or opening.exception() or opening.result().shut())
         raise
 
 
-class Microphone:
-    """Looks like a running `parec`, so ears.py reads either."""
+class Stream:
     returncode = None
+
+    def kill(self):
+        """Nothing is heard or played from now on; the device itself is let go when its turn comes."""
+        if self.returncode is None:
+            self.returncode = 0
+            line.submit(self.shut)
+
+    def shut(self):
+        self.returncode = 0
+        self.stream.abort()
+        self.stream.close()
+        running.discard(self)
+
+
+class Microphone(Stream):
+    """Looks like a running `parec`, so ears.py reads either."""
 
     def __init__(self, loop):
         self.stdout, self.loop = asyncio.StreamReader(loop=loop), loop
         try:
-            self.stream = open_microphone(lambda b: loop.call_soon_threadsafe(self.stdout.feed_data, b))
+            self.stream = open_microphone(self.heard)
+            running.add(self)
         except Exception as e:                 # sounddevice's own errors, or no PortAudio on this computer
             raise Trouble(e) from e
 
-    def kill(self):
-        self.returncode = 0
-        self.stream.abort()
-        self.stream.close()
+    def heard(self, data):
+        if self.returncode is None and not self.loop.is_closed():
+            self.loop.call_soon_threadsafe(self.stdout.feed_data, data)
 
 
-class Speaker:
+class Speaker(Stream):
     """Looks like a running `pacat`, so voice.py writes to either."""
-    returncode = None
 
     def __init__(self, rate):
         try:
@@ -122,6 +140,7 @@ class Speaker:
         self.stream = sd.RawOutputStream(samplerate=rate, channels=1, dtype="int16", device=device("output"),
                                          callback=self.fill, finished_callback=self.finished.set)
         self.stream.start()
+        running.add(self)
 
     def write(self, data):
         with self.lock:
@@ -133,6 +152,8 @@ class Speaker:
     def fill(self, out, n, _time, _status):
         want, got = len(out), b""
         with self.lock:
+            if self.returncode is not None:
+                self.pieces.clear()
             while len(got) < want and self.pieces:
                 x = self.pieces.popleft()
                 k = want - len(got)
@@ -152,9 +173,3 @@ class Speaker:
         while not self.finished.is_set():
             await asyncio.sleep(0.03)
         self.kill()
-
-    def kill(self):
-        if self.returncode is None:
-            self.returncode = 0
-            self.stream.abort()
-            self.stream.close()
