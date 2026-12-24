@@ -1,0 +1,48 @@
+name: test
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -yq xvfb openbox xdotool libportaudio2 libxcb-cursor0 libegl1 libxkbcommon-x11-0 libxcb-icccm4 libxcb-keysyms1 libxcb-xkb1
+      - name: Packages
+        shell: bash
+        run: |
+          uv venv --python 3.12
+          uv pip install --overrides overrides.txt -r requirements.txt
+          echo "PY=$([ "$RUNNER_OS" = Windows ] && echo .venv/Scripts/python.exe || echo .venv/bin/python)" >> "$GITHUB_ENV"
+      - name: Rules
+        shell: bash
+        run: $PY tests/test_clawd.py
+      - name: Light voice
+        shell: bash
+        run: |
+          export CLAWD_HOME="$RUNNER_TEMP/clawd"
+          $PY -c "import sys; sys.path.insert(0, 'clawd'); import models; models.get('kokoro'); models.get('silero_vad.onnx')"
+          $PY clawd/voice_server.py --test
+      - name: The whole of him
+        shell: bash
+        run: |
+          export CLAWD_HOME="$RUNNER_TEMP/clawd" CLAWD_ALONE=1
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run -a -s "-screen 0 1280x800x24" bash -c 'openbox & sleep 1; $PY clawd/app.py --selftest --ci'
+          else
+            $PY clawd/app.py --selftest --ci
+          fi
+      - name: His log
+        if: failure()
+        shell: bash
+        run: cat "$RUNNER_TEMP/clawd/clawd.log" || true

@@ -1,0 +1,5 @@
+singleton Clawd Clawd.qml
+singleton Config Config.qml
+singleton Style Style.qml
+singleton Theme Theme.qml
+singleton UiState UiState.qml
