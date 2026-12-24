@@ -28,6 +28,12 @@ def picture(name):
     return p
 
 
+def bubble(p):
+    """How much of his speech bubble's paper is in a picture."""
+    near = [c.point(lambda v, k=k: 255 * (abs(v - k) < 14)) for c, k in zip(p.convert("RGB").split(), (246, 236, 228))]
+    return ImageChops.darker(ImageChops.darker(near[0], near[1]), near[2]).histogram()[255]
+
+
 def turns():
     try:
         with open(LOG, encoding="utf-8", errors="replace") as f:
@@ -64,6 +70,9 @@ for i, q in enumerate(questions or ["what time is it"]):
         picture(f"answer{i}{k}")
     d.act("key Escape")
     time.sleep(1.5)
+    if bubble(d.grab()) > bubble(before) + 3000:           # his answer never takes the keyboard, so Escape may go elsewhere
+        clawd()                                            # calling him again closes it
+        time.sleep(1.5)
 clawd("--quit")
 try:
     code = running.wait(20)

@@ -29,7 +29,7 @@ jobs:
           echo "PY=$([ "$RUNNER_OS" = Windows ] && echo .venv/Scripts/python.exe || echo .venv/bin/python)" >> "$GITHUB_ENV"
       - name: Rules
         shell: bash
-        run: $PY tests/test_clawd.py
+        run: $PY tests/test_clawd.py && $PY tests/test_typing.py
       - name: Light voice
         shell: bash
         run: |

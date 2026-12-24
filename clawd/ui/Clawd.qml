@@ -9,6 +9,7 @@ Item {
   property var link: null            // the engine, once connected
   readonly property bool connected: link !== null
   property bool starting: false
+  property bool opening: false       // the engine is up but has not said yet that he is open; what is typed stays
   property bool failed: false
   property bool settingsShown: false
   property string waiting: ""        // typed before the engine was up
@@ -33,7 +34,7 @@ Item {
   // "" = he is away
   readonly property string state: review ? "ask"
       : failed ? "done"
-      : starting ? "input"
+      : starting || opening ? "input"
       : !connected || !view.open ? ""
       : settingsShown ? "settings"
       : view.mode === "working" ? "work"
@@ -70,7 +71,7 @@ Item {
   }
   function talk() { if (connected) send("talk"); else launch() }
   function stop() { send("stop") }
-  function close() { settingsShown = settingsSoon = failed = starting = false; send("close") }
+  function close() { settingsShown = settingsSoon = failed = starting = opening = false; send("close") }
   function set(key, value) { send("set", { key: key, value: value }) }
   function answer(value) { if (review) send("answer", { id: review.id, value: value }) }
 
@@ -84,6 +85,7 @@ Item {
       else if (settingsSoon) { settingsSoon = false; settingsShown = true }
       if (m.mode !== "working") spot = null
       view = m
+      if (m.open) opening = false
     } else if (m.type === "review") review = m.id ? m : null
     else if (m.type === "at") spot = { x: m.x, y: m.y }
     else if (m.type === "draw") {
@@ -94,10 +96,11 @@ Item {
   function met(client) {
     link = client
     if (!starting) return
+    opening = true
     starting = false
     if (waiting) { submit(waiting); waiting = "" } else { send("open"); if (settingsSoon) send("typing") }
   }
-  function lost() { link = null; review = null; marks = []; spot = null; view = ({}); settingsShown = false }
+  function lost() { link = null; opening = false; review = null; marks = []; spot = null; view = ({}); settingsShown = false }
 
   Timer { id: fade; onTriggered: root.marks = [] }
   Timer { id: startLimit; interval: 30000; onTriggered: if (root.starting) { root.starting = false; root.failed = true; failNote.restart() } }

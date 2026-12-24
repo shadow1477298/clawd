@@ -82,7 +82,7 @@ ollama pull qwen3-vl:4b-instruct
 ```
 
 After the downloads he works without internet. Best with 8 GB or more of graphics memory, or an Apple
-silicon Mac with 16 GB. Without a graphics card he still works, but the first answer after a start can take a minute or more. A small model makes more mistakes than Claude, above all with the mouse.
+silicon Mac with 16 GB. Without a graphics card he still works, but the first answer after a start can take a few minutes. A small model makes more mistakes than Claude, above all with the mouse.
 Another Ollama model that can see and use tools: set `CLAWD_LOCAL_MODEL` to its name when you run the setup and when you start him.
 
 ### Claude: smarter

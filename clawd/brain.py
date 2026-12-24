@@ -237,7 +237,7 @@ class Local:
     async def post(self, body, on_text=None):
         await self.serve()
         text, calls = "", []
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=None, sock_read=300)) as http:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=None, sock_read=900)) as http:
             async with http.post(f"http://{OLLAMA_HOST}/api/chat", json=body) as r:
                 if r.status != 200:
                     raise RuntimeError((await r.text())[:200])
