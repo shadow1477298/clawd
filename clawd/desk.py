@@ -466,6 +466,8 @@ class Mac(Desk):
     def __init__(self):
         super().__init__()
         self.hands()                             # reads the keyboard layout; macOS ends a program that does so beside its main thread
+        self.windows()                           # Python loads Apple's libraries bit by bit as they are used, and two threads doing so at once
+        from AppKit import NSRunningApplication  # noqa: F401  break it: so each is used once here, before there are threads
 
     def windows(self):
         import Quartz as q

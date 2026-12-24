@@ -395,7 +395,7 @@ class Host(QObject):
             self.log = open(LOG, "w", encoding="utf-8", errors="replace")
         # its input stays open as long as this runs, so that it notices when this ends
         return subprocess.Popen([sys.executable, "-u", os.path.join(HERE, name)], stdin=subprocess.PIPE, stdout=self.log, stderr=self.log,
-                                env={**os.environ, "CLAWD_APP_PID": str(os.getpid()), "PYTHONIOENCODING": "utf-8", **env}, **QUIET)
+                                env={**os.environ, "CLAWD_APP_PID": str(os.getpid()), "PYTHONIOENCODING": "utf-8", "PYTHONFAULTHANDLER": "1", **env}, **QUIET)
 
     @Slot()
     def startEngine(self):
