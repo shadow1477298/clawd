@@ -108,7 +108,7 @@ class WindowsGlass(Hover):
     def focus(self, win):
         self.before = self.u.GetForegroundWindow()
         win.requestActivate()
-        self.u.SetForegroundWindow(int(win.winId()))
+        self.desk.front(int(win.winId()))              # Windows gives the keyboard only to who had the last key press
 
     def give_back(self):
         if self.before:
@@ -568,14 +568,17 @@ def main():
         QTimer.singleShot(600, lambda: host.called.emit("settings" if wanted == "settings" else "toggle"))
     code = app.exec()
     host.close()
-    del qml
-    return code
+    host.tray.hide()
+    if sys.stdout:                                   # none without a terminal on Windows
+        sys.stdout.flush()
+    if WINDOWS:                                      # taking Qt apart, or unloading it, can crash there
+        k = ctypes.WinDLL("kernel32")
+        k.GetCurrentProcess.restype, k.TerminateProcess.argtypes = ctypes.c_void_p, [ctypes.c_void_p, ctypes.c_uint]
+        k.TerminateProcess(k.GetCurrentProcess(), code)
+    os._exit(code)                                   # nothing is left to do; libraries only complain while ending
 
 
 if __name__ == "__main__":
     if WINDOWS:
         import ctypes.wintypes
-    code = main()
-    if sys.stdout:                                   # none without a terminal on Windows
-        sys.stdout.flush()
-    os._exit(code)                                   # nothing is left to do; libraries only complain while ending
+    main()

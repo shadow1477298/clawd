@@ -8,6 +8,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import desk
 from PIL import ImageChops
 
+if desk.MAC:                                       # the app learns this from Qt
+    import Quartz
+    b = Quartz.CGDisplayBounds(Quartz.CGMainDisplayID())
+    d0 = desk.this()
+    d0.width, d0.height = int(b.size.width), int(b.size.height)
 os.makedirs(folder, exist_ok=True)
 d, n = desk.this(), 0
 clawd = lambda *what: subprocess.run([python, app, *what], timeout=60)
@@ -23,7 +28,7 @@ def picture(name):
 
 
 before = picture("before")
-running = subprocess.Popen([python, app, "--start"])
+running = subprocess.Popen([python, "-X", "faulthandler", app, "--start"])
 time.sleep(12)
 there = picture("there")
 bad = [] if ImageChops.difference(before, there).getbbox() else ["he is not on the screen"]
@@ -44,7 +49,10 @@ for i, q in enumerate(questions or ["what time is it"]):
     time.sleep(1.5)
 clawd("--quit")
 try:
-    print("ended with", running.wait(20))
+    code = running.wait(20)
+    print("ended with", code)
+    if code:
+        bad.append("he crashes when he quits")
 except subprocess.TimeoutExpired:
     running.kill()
     bad.append("he does not quit")
